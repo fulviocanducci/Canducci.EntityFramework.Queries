@@ -54,6 +54,26 @@ query.WhereDate(x => x.CreatedDate, startDateOnly, endDateOnly);
 
 The end value must be greater than the start value. Calendar-component overloads build range predicates using direct comparisons against the property, which avoids applying date-part functions to the database column.
 
+## Database integration tests
+
+The `Canducci.EntityFramework.Queries.TestIntegration` project executes LINQ queries against real database engines using Testcontainers for .NET. Docker must be running before executing these tests.
+
+The integration suite currently covers:
+
+- SQL Server
+- MySQL
+- PostgreSQL
+
+Each test starts its own database container, creates the schema, inserts representative `DateTime` and `DateOnly` rows, executes `WhereDate` queries, validates the returned records, and disposes the container.
+
+Run the integration tests:
+
+```bash
+dotnet test Canducci.EntityFramework.Queries/Canducci.EntityFramework.Queries.TestIntegration/Canducci.EntityFramework.Queries.TestIntegration.csproj --configuration Release
+```
+
+The GitHub Actions workflow runs unit tests and database integration tests separately. Oracle remains covered by provider SQL translation tests; it is not part of the Testcontainers runtime suite.
+
 ## License
 
 See [LICENSE](LICENSE) if present.

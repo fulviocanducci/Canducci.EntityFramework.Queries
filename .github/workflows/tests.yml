@@ -20,5 +20,7 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Run test project
+      - name: Run unit tests
         run: dotnet test Canducci.EntityFramework.Queries/Canducci.EntityFramework.Queries.Test/Canducci.EntityFramework.Queries.Test.csproj --configuration Release
+      - name: Run database integration tests
+        run: dotnet test Canducci.EntityFramework.Queries/Canducci.EntityFramework.Queries.TestIntegration/Canducci.EntityFramework.Queries.TestIntegration.csproj --configuration Release

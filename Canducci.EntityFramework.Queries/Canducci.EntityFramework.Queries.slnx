@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="Canducci.EntityFramework.Queries.Test/Canducci.EntityFramework.Queries.Test.csproj" />
+  <Project Path="Canducci.EntityFramework.Queries.TestIntegration/Canducci.EntityFramework.Queries.TestIntegration.csproj" />
   <Project Path="Canducci.EntityFramework.Queries/Canducci.EntityFramework.Queries.csproj" />
 </Solution>
