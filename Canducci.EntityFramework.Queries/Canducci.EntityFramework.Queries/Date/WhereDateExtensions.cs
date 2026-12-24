@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Collections.Generic;
 
-namespace Canducci.EntityFramework.Queries
+namespace Canducci.EntityFramework.Queries.Date
 {
     /// <summary>
     /// Provides date-based filtering extensions for queryable data sources.
