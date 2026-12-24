@@ -97,7 +97,7 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Single(exactDateTime);
         Assert.Equal(3, exactDateTime[0].Id);
-        Assert.True(interceptor.LastParameterCount > 0, "Exact DateTime filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateTimeRecord> exactNullableDateTime = await context.DateTimes
             .WhereDate(x => x.OptionalCreatedAt, exactDateTimeValue)
@@ -105,7 +105,7 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Single(exactNullableDateTime);
         Assert.Equal(3, exactNullableDateTime[0].Id);
-        Assert.True(interceptor.LastParameterCount > 0, "Exact nullable DateTime filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateTimeRecord> dateTimeDay = await context.DateTimes
             .WhereDate(x => x.CreatedAt, 3, 2, 2025)
@@ -113,21 +113,21 @@ public sealed class WhereDateDatabaseIntegrationTests
             .ToListAsync();
 
         Assert.Equal(new[] { 2, 3 }, dateTimeDay.Select(x => x.Id));
-        Assert.True(interceptor.LastParameterCount > 0, "WhereDate must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateTimeRecord> dateTimeYear = await context.DateTimes
             .WhereDate(x => x.CreatedAt, 2025)
             .ToListAsync();
 
         Assert.Equal(4, dateTimeYear.Count);
-        Assert.True(interceptor.LastParameterCount > 0, "WhereDate year filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateTimeRecord> nullableDateTimeDay = await context.DateTimes
             .WhereDate(x => x.OptionalCreatedAt, 3, 2, 2025)
             .ToListAsync();
 
         Assert.Equal(2, nullableDateTimeDay.Count);
-        Assert.True(interceptor.LastParameterCount > 0, "Nullable DateTime filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
 
         DateOnly exactDateOnlyValue = new DateOnly(2025, 2, 3);
@@ -137,7 +137,7 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Single(exactDateOnly);
         Assert.Equal(2, exactDateOnly[0].Id);
-        Assert.True(interceptor.LastParameterCount > 0, "Exact DateOnly filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateOnlyRecord> exactNullableDateOnly = await context.DateOnlyItems
             .WhereDate(x => x.OptionalCreatedDate, exactDateOnlyValue)
@@ -145,7 +145,7 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Single(exactNullableDateOnly);
         Assert.Equal(2, exactNullableDateOnly[0].Id);
-        Assert.True(interceptor.LastParameterCount > 0, "Exact nullable DateOnly filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateOnlyRecord> dateOnlyDay = await context.DateOnlyItems
             .WhereDate(x => x.CreatedDate, 3, 2, 2025)
@@ -153,22 +153,86 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Single(dateOnlyDay);
         Assert.Equal(2, dateOnlyDay[0].Id);
-        Assert.True(interceptor.LastParameterCount > 0, "DateOnly filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateOnlyRecord> dateOnlyYear = await context.DateOnlyItems
             .WhereDate(x => x.CreatedDate, 2025)
             .ToListAsync();
 
         Assert.Equal(3, dateOnlyYear.Count);
-        Assert.True(interceptor.LastParameterCount > 0, "DateOnly year filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
 
         List<DateOnlyRecord> nullableDateOnlyYear = await context.DateOnlyItems
             .WhereDate(x => x.OptionalCreatedDate, 2025)
             .ToListAsync();
 
         Assert.Equal(2, nullableDateOnlyYear.Count);
-        Assert.True(interceptor.LastParameterCount > 0, "Nullable DateOnly filters must send date values as SQL parameters.");
+        AssertSqlParametersWereUsed(interceptor);
     }
+    private static void AssertSqlParametersWereUsed(CommandParameterInterceptor interceptor)
+    {
+        Assert.NotEmpty(interceptor.LastParameterNames);
+        Assert.False(string.IsNullOrWhiteSpace(interceptor.LastCommandText));
+
+        foreach (string parameterName in interceptor.LastParameterNames)
+        {
+            string normalizedParameterName = parameterName.TrimStart('@', ':', '?', ' : DbCommandInterceptor
+{
+    public int LastParameterCount { get; private set; }
+    public string LastCommandText { get; private set; } = string.Empty;
+    public IReadOnlyList<string> LastParameterNames { get; private set; } = Array.Empty<string>();
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        LastParameterCount = command.Parameters.Count;
+        LastCommandText = command.CommandText;
+        LastParameterNames = command.Parameters.Cast<DbParameter>().Select(parameter => parameter.ParameterName).ToArray();
+        return new ValueTask<InterceptionResult<DbDataReader>>(result);
+    }
+}
+
+public sealed class DateQueryIntegrationContext(DbContextOptions<DateQueryIntegrationContext> options) : DbContext(options)
+{
+    public DbSet<DateTimeRecord> DateTimes => Set<DateTimeRecord>();
+    public DbSet<DateOnlyRecord> DateOnlyItems => Set<DateOnlyRecord>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<DateTimeRecord>().HasKey(x => x.Id);
+        modelBuilder.Entity<DateTimeRecord>().Property(x => x.Id).ValueGeneratedNever();
+        modelBuilder.Entity<DateOnlyRecord>().HasKey(x => x.Id);
+        modelBuilder.Entity<DateOnlyRecord>().Property(x => x.Id).ValueGeneratedNever();
+
+        if (Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+        {
+            modelBuilder.Entity<DateTimeRecord>().Property(x => x.CreatedAt).HasColumnType("timestamp without time zone");
+            modelBuilder.Entity<DateTimeRecord>().Property(x => x.OptionalCreatedAt).HasColumnType("timestamp without time zone");
+        }
+    }
+}
+
+public sealed class DateTimeRecord
+{
+    public int Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? OptionalCreatedAt { get; set; }
+}
+
+public sealed class DateOnlyRecord
+{
+    public int Id { get; set; }
+    public DateOnly CreatedDate { get; set; }
+    public DateOnly? OptionalCreatedDate { get; set; }
+}
+);
+            Assert.Contains(normalizedParameterName, interceptor.LastCommandText, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.DoesNotContain("2025-02-03", interceptor.LastCommandText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("2025-01-01", interceptor.LastCommandText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("2026-01-01", interceptor.LastCommandText, StringComparison.OrdinalIgnoreCase);
+    }
+
 }
 
 public sealed class CommandParameterInterceptor : DbCommandInterceptor
