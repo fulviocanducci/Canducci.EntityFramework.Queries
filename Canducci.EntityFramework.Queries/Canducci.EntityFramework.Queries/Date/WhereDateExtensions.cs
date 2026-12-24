@@ -229,7 +229,7 @@ namespace Canducci.EntityFramework.Queries.Date
             where TDate : struct
         {
             MemberExpression member = GetMemberExpression(selector);
-            Expression parameter = CreateTypedParameter(value, member.Type);
+            Expression parameter = CreateTypedParameter<TDate, TProperty>(value);
             Expression body = Expression.Equal(member, parameter);
             Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(body, selector.Parameters);
             return source.Where(predicate);
@@ -244,8 +244,8 @@ namespace Canducci.EntityFramework.Queries.Date
             }
 
             MemberExpression member = GetMemberExpression(selector);
-            Expression startParameter = CreateTypedParameter(start, member.Type);
-            Expression endParameter = CreateTypedParameter(end, member.Type);
+            Expression startParameter = CreateTypedParameter<TDate, TProperty>(start);
+            Expression endParameter = CreateTypedParameter<TDate, TProperty>(end);
             Expression greaterThanOrEqual = Expression.GreaterThanOrEqual(member, startParameter);
             Expression lessThan = Expression.LessThan(member, endParameter);
             Expression body = Expression.AndAlso(greaterThanOrEqual, lessThan);
@@ -269,16 +269,11 @@ namespace Canducci.EntityFramework.Queries.Date
             return member;
         }
 
-        private static Expression CreateTypedParameter<TValue>(TValue value, Type targetType)
+        private static Expression CreateTypedParameter<TValue, TTarget>(TValue value)
         {
-            Expression<Func<TValue>> capturedValue = () => value;
-            Expression parameter = capturedValue.Body;
-            Type underlyingType = Nullable.GetUnderlyingType(targetType);
-            if (underlyingType != null)
-            {
-                return Expression.Convert(parameter, targetType);
-            }
-            return parameter;
+            TTarget typedValue = (TTarget)(object)value;
+            Expression<Func<TTarget>> capturedValue = () => typedValue;
+            return capturedValue.Body;
         }
     }
 }
