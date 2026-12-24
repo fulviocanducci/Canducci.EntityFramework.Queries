@@ -229,7 +229,7 @@ namespace Canducci.EntityFramework.Queries.Date
             where TDate : struct
         {
             MemberExpression member = GetMemberExpression(selector);
-            Expression constant = CreateTypedConstant(value, member.Type);
+            Expression constant = CreateTypedParameter(value, member.Type);
             Expression body = Expression.Equal(member, constant);
             Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(body, selector.Parameters);
             return source.Where(predicate);
@@ -244,10 +244,10 @@ namespace Canducci.EntityFramework.Queries.Date
             }
 
             MemberExpression member = GetMemberExpression(selector);
-            Expression startConstant = CreateTypedConstant(start, member.Type);
-            Expression endConstant = CreateTypedConstant(end, member.Type);
-            Expression greaterThanOrEqual = Expression.GreaterThanOrEqual(member, startConstant);
-            Expression lessThan = Expression.LessThan(member, endConstant);
+            Expression startParameter = CreateTypedParameter(start, member.Type);
+            Expression endParameter = CreateTypedParameter(end, member.Type);
+            Expression greaterThanOrEqual = Expression.GreaterThanOrEqual(member, startParameter);
+            Expression lessThan = Expression.LessThan(member, endParameter);
             Expression body = Expression.AndAlso(greaterThanOrEqual, lessThan);
             Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(body, selector.Parameters);
             return source.Where(predicate);
@@ -269,15 +269,16 @@ namespace Canducci.EntityFramework.Queries.Date
             return member;
         }
 
-        private static Expression CreateTypedConstant<TValue>(TValue value, Type targetType)
+        private static Expression CreateTypedParameter<TValue>(TValue value, Type targetType)
         {
+            Expression<Func<TValue>> capturedValue = () => value;
+            Expression parameter = capturedValue.Body;
             Type underlyingType = Nullable.GetUnderlyingType(targetType);
             if (underlyingType != null)
             {
-                return Expression.Convert(Expression.Constant(value, underlyingType), targetType);
+                return Expression.Convert(parameter, targetType);
             }
-
-            return Expression.Constant(value, targetType);
+            return parameter;
         }
     }
 }
