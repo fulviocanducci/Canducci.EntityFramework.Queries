@@ -129,7 +129,9 @@ public sealed class DateQueryIntegrationContext(DbContextOptions<DateQueryIntegr
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<DateTimeRecord>().HasKey(x => x.Id);
+        modelBuilder.Entity<DateTimeRecord>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<DateOnlyRecord>().HasKey(x => x.Id);
+        modelBuilder.Entity<DateOnlyRecord>().Property(x => x.Id).ValueGeneratedNever();
 
         if (Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
         {
