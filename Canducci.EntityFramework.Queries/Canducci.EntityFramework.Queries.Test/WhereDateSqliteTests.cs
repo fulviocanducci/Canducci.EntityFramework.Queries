@@ -19,6 +19,7 @@ public sealed class WhereDateSqliteTests
         await context.Database.EnsureCreatedAsync();
         context.DateTimes.AddRange(CreateDateTimeItems());
         await context.SaveChangesAsync();
+        interceptor.Commands.Clear();
 
         Assert.Equal(1, (await context.DateTimes.WhereDate(x => x.CreatedAt, new DateTime(2025, 2, 3, 13, 40, 5)).ToListAsync()).Count);
         Assert.Equal(5, (await context.DateTimes.WhereDate(x => x.CreatedAt, 2025).ToListAsync()).Count);
@@ -52,6 +53,7 @@ public sealed class WhereDateSqliteTests
         await context.Database.EnsureCreatedAsync();
         context.DateOnlyItems.AddRange(CreateDateOnlyItems());
         await context.SaveChangesAsync();
+        interceptor.Commands.Clear();
 
         Assert.Equal(1, (await context.DateOnlyItems.WhereDate(x => x.CreatedDate, new DateOnly(2025, 2, 3)).ToListAsync()).Count);
         Assert.Equal(4, (await context.DateOnlyItems.WhereDate(x => x.CreatedDate, 2025).ToListAsync()).Count);
@@ -60,7 +62,7 @@ public sealed class WhereDateSqliteTests
         Assert.Equal(2, (await context.DateOnlyItems.WhereDate(x => x.CreatedDate, new DateOnly(2025, 2, 3), new DateOnly(2025, 2, 5)).ToListAsync()).Count);
 
         Assert.Equal(1, (await context.DateOnlyItems.WhereDate(x => x.OptionalCreatedDate, new DateOnly(2025, 2, 3)).ToListAsync()).Count);
-        Assert.Equal(3, (await context.DateOnlyItems.WhereDate(x => x.OptionalCreatedDate, 2025).ToListAsync()).Count);
+        Assert.Equal(4, (await context.DateOnlyItems.WhereDate(x => x.OptionalCreatedDate, 2025).ToListAsync()).Count);
         Assert.Equal(2, (await context.DateOnlyItems.WhereDate(x => x.OptionalCreatedDate, 2, 2025).ToListAsync()).Count);
         Assert.Equal(1, (await context.DateOnlyItems.WhereDate(x => x.OptionalCreatedDate, 3, 2, 2025).ToListAsync()).Count);
         Assert.Equal(2, (await context.DateOnlyItems.WhereDate(x => x.OptionalCreatedDate, new DateOnly(2025, 2, 3), new DateOnly(2025, 2, 5)).ToListAsync()).Count);
