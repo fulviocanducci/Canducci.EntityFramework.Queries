@@ -10,6 +10,12 @@ Composable LINQ query extensions for .NET applications.
 
 ## WhereDate
 
+Import the date extensions namespace:
+
+```csharp
+using Canducci.EntityFramework.Queries.Date;
+```
+
 The `WhereDate` extension filters an `IQueryable<TEntity>` by date values or calendar components. It builds expression trees and keeps filtering in the query provider; it does not materialize the query.
 
 ### DateTime

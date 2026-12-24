@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Canducci.EntityFramework.Queries.Date;
 using Xunit;
 
 namespace Canducci.EntityFramework.Queries.Test
