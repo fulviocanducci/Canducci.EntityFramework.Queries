@@ -1,5 +1,7 @@
 using Canducci.EntityFramework.Queries.Date;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Data.Common;
 using Testcontainers.MsSql;
 using Testcontainers.MySql;
 using Testcontainers.PostgreSql;
@@ -17,11 +19,13 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         await container.StartAsync();
 
+        CommandParameterInterceptor interceptor = new();
         DbContextOptions<DateQueryIntegrationContext> options = new DbContextOptionsBuilder<DateQueryIntegrationContext>()
             .UseSqlServer(container.GetConnectionString())
+            .AddInterceptors(interceptor)
             .Options;
 
-        await AssertQueriesAsync(options);
+        await AssertQueriesAsync(options, interceptor);
     }
 
     [Fact]
@@ -35,11 +39,13 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         await container.StartAsync();
 
+        CommandParameterInterceptor interceptor = new();
         DbContextOptions<DateQueryIntegrationContext> options = new DbContextOptionsBuilder<DateQueryIntegrationContext>()
             .UseMySQL(container.GetConnectionString())
+            .AddInterceptors(interceptor)
             .Options;
 
-        await AssertQueriesAsync(options);
+        await AssertQueriesAsync(options, interceptor);
     }
 
     [Fact]
@@ -53,14 +59,16 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         await container.StartAsync();
 
+        CommandParameterInterceptor interceptor = new();
         DbContextOptions<DateQueryIntegrationContext> options = new DbContextOptionsBuilder<DateQueryIntegrationContext>()
             .UseNpgsql(container.GetConnectionString())
+            .AddInterceptors(interceptor)
             .Options;
 
-        await AssertQueriesAsync(options);
+        await AssertQueriesAsync(options, interceptor);
     }
 
-    private static async Task AssertQueriesAsync(DbContextOptions<DateQueryIntegrationContext> options)
+    private static async Task AssertQueriesAsync(DbContextOptions<DateQueryIntegrationContext> options, CommandParameterInterceptor interceptor)
     {
         await using DateQueryIntegrationContext context = new(options);
 
@@ -87,18 +95,21 @@ public sealed class WhereDateDatabaseIntegrationTests
             .ToListAsync();
 
         Assert.Equal(new[] { 2, 3 }, dateTimeDay.Select(x => x.Id));
+        Assert.True(interceptor.LastParameterCount > 0, "WhereDate must send date values as SQL parameters.");
 
         List<DateTimeRecord> dateTimeYear = await context.DateTimes
             .WhereDate(x => x.CreatedAt, 2025)
             .ToListAsync();
 
         Assert.Equal(4, dateTimeYear.Count);
+        Assert.True(interceptor.LastParameterCount > 0, "WhereDate year filters must send date values as SQL parameters.");
 
         List<DateTimeRecord> nullableDateTimeDay = await context.DateTimes
             .WhereDate(x => x.OptionalCreatedAt, 3, 2, 2025)
             .ToListAsync();
 
         Assert.Equal(2, nullableDateTimeDay.Count);
+        Assert.True(interceptor.LastParameterCount > 0, "Nullable DateTime filters must send date values as SQL parameters.");
 
         List<DateOnlyRecord> dateOnlyDay = await context.DateOnlyItems
             .WhereDate(x => x.CreatedDate, 3, 2, 2025)
@@ -106,18 +117,32 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Single(dateOnlyDay);
         Assert.Equal(2, dateOnlyDay[0].Id);
+        Assert.True(interceptor.LastParameterCount > 0, "DateOnly filters must send date values as SQL parameters.");
 
         List<DateOnlyRecord> dateOnlyYear = await context.DateOnlyItems
             .WhereDate(x => x.CreatedDate, 2025)
             .ToListAsync();
 
         Assert.Equal(3, dateOnlyYear.Count);
+        Assert.True(interceptor.LastParameterCount > 0, "DateOnly year filters must send date values as SQL parameters.");
 
         List<DateOnlyRecord> nullableDateOnlyYear = await context.DateOnlyItems
             .WhereDate(x => x.OptionalCreatedDate, 2025)
             .ToListAsync();
 
         Assert.Equal(2, nullableDateOnlyYear.Count);
+        Assert.True(interceptor.LastParameterCount > 0, "Nullable DateOnly filters must send date values as SQL parameters.");
+    }
+}
+
+public sealed class CommandParameterInterceptor : DbCommandInterceptor
+{
+    public int LastParameterCount { get; private set; }
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        LastParameterCount = command.Parameters.Count;
+        return new ValueTask<InterceptionResult<DbDataReader>>(result);
     }
 }
 
