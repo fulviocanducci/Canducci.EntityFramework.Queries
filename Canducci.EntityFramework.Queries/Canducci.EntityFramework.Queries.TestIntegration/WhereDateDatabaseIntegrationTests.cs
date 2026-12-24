@@ -13,7 +13,6 @@ public sealed class WhereDateDatabaseIntegrationTests
     {
         await using var container = new MsSqlBuilder()
             .WithPassword("TestPassword123!")
-            .WithAcceptEula()
             .Build();
 
         await container.StartAsync();
