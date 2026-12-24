@@ -89,6 +89,24 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         await context.SaveChangesAsync();
 
+
+        DateTime exactDateTimeValue = new DateTime(2025, 2, 3, 12, 30, 0);
+        List<DateTimeRecord> exactDateTime = await context.DateTimes
+            .WhereDate(x => x.CreatedAt, exactDateTimeValue)
+            .ToListAsync();
+
+        Assert.Single(exactDateTime);
+        Assert.Equal(3, exactDateTime[0].Id);
+        Assert.True(interceptor.LastParameterCount > 0, "Exact DateTime filters must send date values as SQL parameters.");
+
+        List<DateTimeRecord> exactNullableDateTime = await context.DateTimes
+            .WhereDate(x => x.OptionalCreatedAt, exactDateTimeValue)
+            .ToListAsync();
+
+        Assert.Single(exactNullableDateTime);
+        Assert.Equal(3, exactNullableDateTime[0].Id);
+        Assert.True(interceptor.LastParameterCount > 0, "Exact nullable DateTime filters must send date values as SQL parameters.");
+
         List<DateTimeRecord> dateTimeDay = await context.DateTimes
             .WhereDate(x => x.CreatedAt, 3, 2, 2025)
             .OrderBy(x => x.Id)
@@ -110,6 +128,24 @@ public sealed class WhereDateDatabaseIntegrationTests
 
         Assert.Equal(2, nullableDateTimeDay.Count);
         Assert.True(interceptor.LastParameterCount > 0, "Nullable DateTime filters must send date values as SQL parameters.");
+
+
+        DateOnly exactDateOnlyValue = new DateOnly(2025, 2, 3);
+        List<DateOnlyRecord> exactDateOnly = await context.DateOnlyItems
+            .WhereDate(x => x.CreatedDate, exactDateOnlyValue)
+            .ToListAsync();
+
+        Assert.Single(exactDateOnly);
+        Assert.Equal(2, exactDateOnly[0].Id);
+        Assert.True(interceptor.LastParameterCount > 0, "Exact DateOnly filters must send date values as SQL parameters.");
+
+        List<DateOnlyRecord> exactNullableDateOnly = await context.DateOnlyItems
+            .WhereDate(x => x.OptionalCreatedDate, exactDateOnlyValue)
+            .ToListAsync();
+
+        Assert.Single(exactNullableDateOnly);
+        Assert.Equal(2, exactNullableDateOnly[0].Id);
+        Assert.True(interceptor.LastParameterCount > 0, "Exact nullable DateOnly filters must send date values as SQL parameters.");
 
         List<DateOnlyRecord> dateOnlyDay = await context.DateOnlyItems
             .WhereDate(x => x.CreatedDate, 3, 2, 2025)
