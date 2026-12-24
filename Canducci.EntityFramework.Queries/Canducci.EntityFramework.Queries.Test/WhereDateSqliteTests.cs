@@ -171,6 +171,12 @@ public sealed class DateQueryContext(DbContextOptions<DateQueryContext> options)
     {
         modelBuilder.Entity<DateTimeRecord>().HasKey(x => x.Id);
         modelBuilder.Entity<DateOnlyRecord>().HasKey(x => x.Id);
+
+        if (Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+        {
+            modelBuilder.Entity<DateTimeRecord>().Property(x => x.CreatedAt).HasColumnType("timestamp without time zone");
+            modelBuilder.Entity<DateTimeRecord>().Property(x => x.OptionalCreatedAt).HasColumnType("timestamp without time zone");
+        }
     }
 }
 
