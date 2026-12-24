@@ -225,7 +225,7 @@ namespace Canducci.EntityFramework.Queries
 
 #endif
 
-        private static IQueryable<TEntity> WhereDateEqual<TEntity, TDate>(IQueryable<TEntity> source, Expression<Func<TEntity, TDate>> selector, TDate value)
+        private static IQueryable<TEntity> WhereDateEqual<TEntity, TProperty, TDate>(IQueryable<TEntity> source, Expression<Func<TEntity, TProperty>> selector, TDate value)
             where TDate : struct
         {
             MemberExpression member = GetMemberExpression(selector);
@@ -235,7 +235,7 @@ namespace Canducci.EntityFramework.Queries
             return source.Where(predicate);
         }
 
-        private static IQueryable<TEntity> WhereDateRange<TEntity, TDate>(IQueryable<TEntity> source, Expression<Func<TEntity, TDate>> selector, TDate start, TDate end)
+        private static IQueryable<TEntity> WhereDateRange<TEntity, TProperty, TDate>(IQueryable<TEntity> source, Expression<Func<TEntity, TProperty>> selector, TDate start, TDate end)
             where TDate : struct, IComparable<TDate>
         {
             if (Comparer<TDate>.Default.Compare(start, end) >= 0)
@@ -253,7 +253,7 @@ namespace Canducci.EntityFramework.Queries
             return source.Where(predicate);
         }
 
-        private static MemberExpression GetMemberExpression<TEntity, TDate>(Expression<Func<TEntity, TDate>> selector)
+        private static MemberExpression GetMemberExpression<TEntity, TProperty>(Expression<Func<TEntity, TProperty>> selector)
         {
             if (selector == null)
             {
