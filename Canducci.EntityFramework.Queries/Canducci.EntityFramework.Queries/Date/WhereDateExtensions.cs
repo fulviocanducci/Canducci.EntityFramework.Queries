@@ -229,8 +229,8 @@ namespace Canducci.EntityFramework.Queries.Date
             where TDate : struct
         {
             MemberExpression member = GetMemberExpression(selector);
-            Expression constant = CreateTypedParameter(value, member.Type);
-            Expression body = Expression.Equal(member, constant);
+            Expression parameter = CreateTypedParameter(value, member.Type);
+            Expression body = Expression.Equal(member, parameter);
             Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(body, selector.Parameters);
             return source.Where(predicate);
         }
@@ -271,8 +271,8 @@ namespace Canducci.EntityFramework.Queries.Date
 
         private static Expression CreateTypedParameter<TValue>(TValue value, Type targetType)
         {
-            var parameterHolder = new { Value = value };
-            Expression parameter = Expression.Property(Expression.Constant(parameterHolder), nameof(parameterHolder.Value));
+            Expression<Func<TValue>> capturedValue = () => value;
+            Expression parameter = capturedValue.Body;
             Type underlyingType = Nullable.GetUnderlyingType(targetType);
             if (underlyingType != null)
             {
