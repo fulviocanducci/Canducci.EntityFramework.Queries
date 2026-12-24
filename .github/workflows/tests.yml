@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - fix/where-date-mysql-equality-parameters
   pull_request:
     branches:
       - main
