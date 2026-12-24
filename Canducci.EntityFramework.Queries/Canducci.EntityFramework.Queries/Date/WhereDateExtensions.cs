@@ -271,8 +271,8 @@ namespace Canducci.EntityFramework.Queries.Date
 
         private static Expression CreateTypedParameter<TValue>(TValue value, Type targetType)
         {
-            Expression<Func<TValue>> capturedValue = () => value;
-            Expression parameter = capturedValue.Body;
+            var parameterHolder = new { Value = value };
+            Expression parameter = Expression.Property(Expression.Constant(parameterHolder), nameof(parameterHolder.Value));
             Type underlyingType = Nullable.GetUnderlyingType(targetType);
             if (underlyingType != null)
             {
