@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Collections.Generic;
+using Canducci.EntityFramework.Queries.Internals;
 using System.Reflection;
 
 namespace Canducci.EntityFramework.Queries.Date
@@ -228,8 +230,8 @@ namespace Canducci.EntityFramework.Queries.Date
         private static IQueryable<TEntity> WhereDateEqual<TEntity, TProperty, TDate>(IQueryable<TEntity> source, Expression<Func<TEntity, TProperty>> selector, TDate value)
             where TDate : struct
         {
-            MemberExpression member = GetMemberExpression(selector);
-            Expression parameter = CreateTypedParameter<TDate, TProperty>(value);
+            MemberExpression member = ExpressionHelper.GetMemberExpression(selector);
+            Expression parameter = ExpressionHelper.CreateTypedParameter<TDate, TProperty>(value);
             Expression body = Expression.Equal(member, parameter);
             Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(body, selector.Parameters);
             return source.Where(predicate);
@@ -243,9 +245,9 @@ namespace Canducci.EntityFramework.Queries.Date
                 throw new ArgumentException("The end date must be greater than the start date.", nameof(end));
             }
 
-            MemberExpression member = GetMemberExpression(selector);
-            Expression startParameter = CreateTypedParameter<TDate, TProperty>(start);
-            Expression endParameter = CreateTypedParameter<TDate, TProperty>(end);
+            MemberExpression member = ExpressionHelper.GetMemberExpression(selector);
+            Expression startParameter = ExpressionHelper.CreateTypedParameter<TDate, TProperty>(start);
+            Expression endParameter = ExpressionHelper.CreateTypedParameter<TDate, TProperty>(end);
             Expression greaterThanOrEqual = Expression.GreaterThanOrEqual(member, startParameter);
             Expression lessThan = Expression.LessThan(member, endParameter);
             Expression body = Expression.AndAlso(greaterThanOrEqual, lessThan);
@@ -253,27 +255,5 @@ namespace Canducci.EntityFramework.Queries.Date
             return source.Where(predicate);
         }
 
-        private static MemberExpression GetMemberExpression<TEntity, TProperty>(Expression<Func<TEntity, TProperty>> selector)
-        {
-            if (selector == null)
-            {
-                throw new ArgumentNullException(nameof(selector));
-            }
-
-            MemberExpression member = selector.Body as MemberExpression;
-            if (member == null || (member.Member.MemberType != MemberTypes.Property && member.Member.MemberType != MemberTypes.Field))
-            {
-                throw new ArgumentException("The selector must point to a property or field.", nameof(selector));
-            }
-
-            return member;
-        }
-
-        private static Expression CreateTypedParameter<TValue, TTarget>(TValue value)
-        {
-            TTarget typedValue = (TTarget)(object)value;
-            Expression<Func<TTarget>> capturedValue = () => typedValue;
-            return capturedValue.Body;
-        }
     }
 }
