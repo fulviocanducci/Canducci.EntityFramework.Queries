@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Reflection;
+using Canducci.EntityFramework.Queries.Internals;
 
 namespace Canducci.EntityFramework.Queries.Int
 {
@@ -44,8 +44,8 @@ namespace Canducci.EntityFramework.Queries.Int
 
         private static IQueryable<TEntity> WhereIntEqual<TEntity, TProperty>(IQueryable<TEntity> source, Expression<Func<TEntity, TProperty>> selector, int value)
         {
-            MemberExpression member = GetMemberExpression(selector);
-            Expression parameter = CreateTypedParameter<int, TProperty>(value);
+            MemberExpression member = ExpressionHelper.GetMemberExpression(selector);
+            Expression parameter = ExpressionHelper.CreateTypedParameter<int, TProperty>(value);
             Expression body = Expression.Equal(member, parameter);
             Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(body, selector.Parameters);
             return source.Where(predicate);
@@ -58,9 +58,9 @@ namespace Canducci.EntityFramework.Queries.Int
                 throw new ArgumentException("The end value must be greater than or equal to the start value.", nameof(end));
             }
 
-            MemberExpression member = GetMemberExpression(selector);
-            Expression startParameter = CreateTypedParameter<int, TProperty>(start);
-            Expression endParameter = CreateTypedParameter<int, TProperty>(end);
+            MemberExpression member = ExpressionHelper.GetMemberExpression(selector);
+            Expression startParameter = ExpressionHelper.CreateTypedParameter<int, TProperty>(start);
+            Expression endParameter = ExpressionHelper.CreateTypedParameter<int, TProperty>(end);
             Expression greaterThanOrEqual = Expression.GreaterThanOrEqual(member, startParameter);
             Expression lessThanOrEqual = Expression.LessThanOrEqual(member, endParameter);
             Expression body = Expression.AndAlso(greaterThanOrEqual, lessThanOrEqual);
@@ -68,27 +68,5 @@ namespace Canducci.EntityFramework.Queries.Int
             return source.Where(predicate);
         }
 
-        private static MemberExpression GetMemberExpression<TEntity, TProperty>(Expression<Func<TEntity, TProperty>> selector)
-        {
-            if (selector == null)
-            {
-                throw new ArgumentNullException(nameof(selector));
-            }
-
-            MemberExpression member = selector.Body as MemberExpression;
-            if (member == null || (member.Member.MemberType != MemberTypes.Property && member.Member.MemberType != MemberTypes.Field))
-            {
-                throw new ArgumentException("The selector must point to a property or field.", nameof(selector));
-            }
-
-            return member;
-        }
-
-        private static Expression CreateTypedParameter<TValue, TTarget>(TValue value)
-        {
-            TTarget typedValue = (TTarget)(object)value;
-            Expression<Func<TTarget>> capturedValue = () => typedValue;
-            return capturedValue.Body;
-        }
     }
 }
